@@ -4,7 +4,8 @@
 
 ## 1. Repository & Contact Metadata
 - **Project Name:** HexaBastion — 3D Blocky Roguelite Hex Tower Defense
-- **GitHub Repository:** *(Not yet created — create at `https://github.com/new` and add `origin` remote)*
+- **GitHub Repository:** `https://github.com/ayushkushwaha020/Scaffold-HexaBastion`
+- **Remote (`origin`):** `https://github.com/ayushkushwaha020/Scaffold-HexaBastion.git`
 - **Active Branch:** `main`
 - **Owner / Maintainer Contact:** `Ayush Kushwaha <ayushkush880@gmail.com>`
 - **Local Workspace Path:** `F:\anti gravity\hexabastion`
