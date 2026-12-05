@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#07111e" />
+  <polygon points="910,130 1070,222 1070,408 910,500 750,408 750,222" fill="#15803d" stroke="#34d399" stroke-width="6" />
+  <polygon points="910,200 995,249 995,347 910,396 825,347 825,249" fill="#1e293b" stroke="#fbbf24" stroke-width="5" />
+  <text x="84" y="210" fill="#34d399" font-family="monospace" font-size="24" letter-spacing="5">ROGUELITE VOXEL-HEX TOWER DEFENSE</text>
+  <text x="84" y="305" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="84">HEXABASTION</text>
+  <text x="84" y="372" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="28">Expand your voxel island tile-by-tile, snake enemy roads into</text>
+  <text x="84" y="410" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="28">kill-boxes, draft roguelite relics &amp; unleash Commander strikes.</text>
+</svg>

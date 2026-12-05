@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>HexaBastion — 3D Blocky Roguelite Hex Tower Defense</title>
+    <meta
+      name="description"
+      content="Build a growing hexagonal voxel island tile-by-tile, place enemy roads into tactical kill-boxes, upgrade elemental towers, and draft roguelite relics in HexaBastion."
+    />
+    <meta
+      name="keywords"
+      content="HexaBastion, voxel tower defense, roguelite hex defense, Three.js browser game, tile building strategy"
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#07111e" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HexaBastion" />
+    <meta property="og:title" content="HexaBastion — 3D Roguelite Hex Tower Defense" />
+    <meta
+      property="og:description"
+      content="Shape the island AND the enemy road. Place voxel biomes, upgrade 4 elemental towers, draft relics every wave, and command the Bastion."
+    />
+    <meta property="og:image" content="/og-image.svg" />
+    <meta property="og:image:type" content="image/svg+xml" />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "HexaBastion",
+        "description": "3D blocky roguelite hexagonal tower defense browser game where players build both island tiles and enemy paths.",
+        "genre": ["Strategy", "Tower Defense", "Roguelite"],
+        "applicationCategory": "Game",
+        "operatingSystem": "Any",
+        "playMode": "SinglePlayer",
+        "gamePlatform": "Web Browser"
+      }
+    </script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 overflow-hidden select-none">
+    <div id="root"></div>
+    <noscript>
+      <section style="padding: 2rem; max-width: 48rem; margin: 0 auto; font-family: system-ui, sans-serif;">
+        <h1>HexaBastion — 3D Roguelite Hex Tower Defense</h1>
+        <p>Build your hex island, shape enemy paths into kill-boxes, and defend the Citadel Keep.</p>
+        <p>Please enable JavaScript and WebGL to play in your browser.</p>
+      </section>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
