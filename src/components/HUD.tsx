@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { COMMANDER_MAP, DRAFT_CARDS, TURRETS } from '../data/gameData';
 import { GameStatsSnapshot, TurretKind } from '../types/game';
 import {
@@ -7,6 +7,7 @@ import {
   Crown,
   Flame,
   Heart,
+  HelpCircle,
   Play,
   RefreshCw,
   RotateCcw,
@@ -16,6 +17,7 @@ import {
   User,
   Volume2,
   VolumeX,
+  X,
   Zap,
 } from 'lucide-react';
 
@@ -57,6 +59,7 @@ export const HUD: React.FC<HUDProps> = ({
   onRestartRun,
 }) => {
   const cmd = COMMANDER_MAP[stats.commanderId];
+  const [helpOpen, setHelpOpen] = useState(false);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-4">
@@ -154,6 +157,16 @@ export const HUD: React.FC<HUDProps> = ({
 
           <button
             type="button"
+            onClick={() => setHelpOpen((v) => !v)}
+            title="Controls & How to Play [H]"
+            className="flex items-center gap-1 rounded-xl border border-emerald-500/40 bg-slate-950/80 px-2.5 py-2 text-xs font-bold text-emerald-300 backdrop-blur-md hover:border-emerald-400"
+          >
+            <HelpCircle className="h-4 w-4" />
+            <span className="hidden sm:inline">Controls</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onToggleMute}
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
             className="rounded-xl border border-slate-700/70 bg-slate-950/80 p-2 text-slate-300 backdrop-blur-md hover:text-white"
@@ -210,28 +223,102 @@ export const HUD: React.FC<HUDProps> = ({
             to snake invaders into long kill-boxes, draft relics after every wave, and
             defend the Citadel Keep.
           </p>
-          <div className="mt-5 grid grid-cols-3 gap-2 text-left text-[11px] text-slate-300">
+          <div className="mt-4 grid grid-cols-3 gap-2 text-left text-[11px] text-slate-300">
             <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5">
               <div className="font-bold text-amber-300">1. Draft Tiles</div>
-              Snap Road or Biome hexes onto glowing slots.
+              Click a Tile Card below, then click a glowing slot to place Road or Land.
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5">
               <div className="font-bold text-emerald-300">2. Build Towers</div>
-              Click any land tile to construct &amp; upgrade 4 turrets.
+              Click any Grass/Forest hex tile on the island to build &amp; upgrade Towers.
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5">
-              <div className="font-bold text-sky-300">3. Scale Forever</div>
-              Draft 1-of-3 relics &amp; unlock Armory buffs.
+              <div className="font-bold text-sky-300">3. Send Wave</div>
+              Press Space when ready, earn Gold + Shards &amp; draft Relics!
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-left text-[11px] text-stone-300">
+            <div className="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+              <span className="font-bold text-amber-300">WASD / Arrows</span> — Move Camera
+            </div>
+            <div className="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+              <span className="font-bold text-amber-300">Drag Mouse / Wheel</span> — Orbit &amp; Zoom
+            </div>
+            <div className="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+              <span className="font-bold text-emerald-300">Left Click Hex</span> — Place Tile / Tower
+            </div>
+            <div className="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+              <span className="font-bold text-sky-300">Space / Q / C</span> — Wave / Meteor / Hero
             </div>
           </div>
           <button
             type="button"
             onClick={onStartGame}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-6 py-3.5 text-sm font-black tracking-wider text-slate-950 uppercase shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-300"
+            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-6 py-3.5 text-sm font-black tracking-wider text-slate-950 uppercase shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-300"
           >
             <Play className="h-4 w-4 fill-current" />
             Enter the Bastion
           </button>
+        </div>
+      )}
+
+      {/* Crop-Harvester-style Controls Modal Overlay */}
+      {helpOpen && (
+        <div
+          className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setHelpOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-950 p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-sm font-extrabold text-white">
+                How to Play &amp; Controls — HexaBastion
+              </h3>
+              <button
+                type="button"
+                onClick={() => setHelpOpen(false)}
+                className="rounded-lg bg-slate-800 p-1.5 text-slate-300 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-3 space-y-2 text-xs text-slate-300">
+              <p>
+                <strong className="text-amber-300">Step 1:</strong> Pick a Draft Card at the
+                bottom, then click a glowing Gold/Green slot to expand your island or snake
+                the enemy road!
+              </p>
+              <p>
+                <strong className="text-emerald-300">Step 2:</strong> Click any Meadow, Pine, or
+                Quarry hex to build <strong>4 Voxel Towers</strong>.
+              </p>
+              <p>
+                <strong className="text-sky-300">Step 3:</strong> Press <strong>Space</strong> to
+                launch the enemy wave. Longer roads pay more Bonus Gold!
+              </p>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 text-left text-[11px] text-slate-300">
+              <div className="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+                <span className="font-bold text-amber-300">WASD / Arrows</span> — Pan Camera
+              </div>
+              <div className="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+                <span className="font-bold text-amber-300">Drag Mouse / Wheel</span> — Orbit / Zoom
+              </div>
+              <div className="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+                <span className="font-bold text-emerald-300">Click Glow Slot</span> — Place Tile
+              </div>
+              <div className="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+                <span className="font-bold text-emerald-300">Click Land Hex</span> — Build Tower
+              </div>
+              <div className="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+                <span className="font-bold text-cyan-300">Space / Q</span> — Send Wave / Meteor
+              </div>
+              <div className="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+                <span className="font-bold text-cyan-300">1 / 2 / 3 / C</span> — Views / Switch Hero
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -264,9 +351,16 @@ export const HUD: React.FC<HUDProps> = ({
         </div>
       )}
 
-      {/* Bottom Interactive Dock (Tile Inspector + Draft Cards + Send Wave) */}
+      {/* Bottom Interactive Dock (Guide + Tile Inspector + Draft Cards + Send Wave) */}
       {stats.phase !== 'title' && stats.phase !== 'gameover' && (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
+          <div className="pointer-events-none mx-auto rounded-full border border-slate-700/70 bg-slate-950/80 px-4 py-1 text-[11px] font-semibold text-slate-300 backdrop-blur-md">
+            {stats.phase === 'build'
+              ? stats.selectedDraftIndex !== null
+                ? 'Click a glowing Gold/Green slot on the water to place tile • Or click any Grass hex to build a Tower'
+                : 'Click any Grass/Forest hex to build Towers • Drag to Orbit • Scroll Zoom • Press [Space] Send Wave'
+              : 'Towers fire automatically • Press [Q] + Click Road for Meteor Strike • Click any Tower to Upgrade'}
+          </div>
           {/* Selected Tile Build / Upgrade Panel */}
           {stats.selectedTile && (
             <div className="pointer-events-auto mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-700/80 bg-slate-950/90 px-4 py-3 shadow-2xl backdrop-blur-md">

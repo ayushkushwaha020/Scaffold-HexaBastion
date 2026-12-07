@@ -22,7 +22,6 @@ import {
   ToastItem,
   TurretKind,
 } from '../types/game';
-import { getDifficultyProfile } from './difficultyCurve';
 import { HexIslandGrid, isRoadKind } from './hexGrid';
 import { HEX_RADIUS, hexKey, hexToWorld } from './hexMath';
 import { createVoxelTexturePack, VoxelTexturePack } from './proceduralTextures';
@@ -454,6 +453,35 @@ export class HexaBastionScene {
     ocean.position.y = -0.22;
     ocean.receiveShadow = true;
     this.scene.add(ocean);
+
+    // GLSL Citadel Rune Halo Shader
+    const haloGeo = new THREE.RingGeometry(1.45, 2.25, 36);
+    haloGeo.rotateX(-Math.PI / 2);
+    const haloMat = new THREE.ShaderMaterial({
+      uniforms: this.oceanUniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 vPos;
+        void main() {
+          vPos = position.xz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vPos;
+        void main() {
+          float ang = atan(vPos.y, vPos.x);
+          float pulse = 0.5 + 0.5 * sin(ang * 6.0 - uTime * 3.2);
+          vec3 col = mix(vec3(0.06, 0.72, 0.5), vec3(0.22, 0.74, 0.97), pulse);
+          gl_FragColor = vec4(col, 0.25 + pulse * 0.35);
+        }
+      `,
+    });
+    const citadelHalo = new THREE.Mesh(haloGeo, haloMat);
+    citadelHalo.position.set(0, 0.76, 0);
+    this.scene.add(citadelHalo);
 
     // Voxel Clouds floating overhead
     const cloudMat = new THREE.MeshLambertMaterial({
@@ -1264,9 +1292,7 @@ export class HexaBastionScene {
     const coord = this.grid.roadPath[startIdx] ?? { q: 1, r: 0 };
     const wp = hexToWorld(coord.q, coord.r);
 
-    const diff = getDifficultyProfile(this.sessionPlaySeconds);
-    const scaleWave =
-      (1 + (this.wave - 1) * 0.24 + Math.pow(this.wave, 1.25) * 0.05) * diff.hpMult;
+    const scaleWave = 1;
     let hp = 42 * scaleWave;
     let speed = 2.45;
     let bounty = 7;
