@@ -14,9 +14,10 @@
 ---
 
 ## 2. Commit History & Count
-- **Total Commits:** `1`
+- **Total Commits:** `2`
 - **Recorded History:**
-  1. `HEAD` (`feat: initialize HexaBastion 3D roguelite voxel-hex tower defense`) | `2026-12-05` | `Ayush Kushwaha <ayushkush880@gmail.com>` | Complete initial release featuring GLSL sky/ocean shaders, voxel stepped hex tiles, player-placed extending road system, 4 upgradeable voxel turrets, 4 switchable voxel Commanders, pick-1-of-3 roguelite relics, Fever multiplier, Orbital Strike (`Q`), Crown Shard Armory meta-upgrades, and Vitest grid/pathing unit tests.
+  1. `2026-12-05` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `feat: initialize HexaBastion 3D roguelite voxel-hex tower defense`
+  2. `HEAD` (`feat: add pixel skin shading, contact AO, sky cycle, ambient chimes & RIFT telemetry`) | `2026-12-07` | `Ayush Kushwaha <ayushkush880@gmail.com>` | Added pixel-shaded Commander skin textures, soft AO contact shadow disc, smooth 5-minute Day-to-Golden-Hour sky shader cycle (`uCycle`), Citadel kill gold pickup trails, ambient breeze loop + Fever pentatonic chimes, and cross-game RIFT telemetry (`riftTelemetry.ts`).
 
 ---
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { soundEngine } from '../audio/soundEngine';
+import { publishRiftTelemetry } from './riftTelemetry';
 import {
   COMMANDERS,
   COMMANDER_MAP,
@@ -146,6 +147,8 @@ export class HexaBastionScene {
 
   private oceanUniforms = { uTime: { value: 0 } };
   private skyMesh: THREE.Mesh | null = null;
+  private skyMat!: THREE.ShaderMaterial;
+  private bestRunSec: number | null = null;
 
   // Instanced particles
   private readonly MAX_PARTICLES = 240;
@@ -373,7 +376,10 @@ export class HexaBastionScene {
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      uniforms: { sunDir: { value: sunDir } },
+      uniforms: {
+        sunDir: { value: sunDir },
+        uCycle: { value: 0 },
+      },
       vertexShader: `
         varying vec3 vWorldPos;
         void main() {
@@ -384,20 +390,26 @@ export class HexaBastionScene {
       `,
       fragmentShader: `
         uniform vec3 sunDir;
+        uniform float uCycle;
         varying vec3 vWorldPos;
         void main() {
           vec3 dir = normalize(vWorldPos);
           float h = clamp(dir.y, 0.0, 1.0);
-          vec3 horizon = vec3(0.76, 0.91, 0.98);
-          vec3 zenith = vec3(0.14, 0.44, 0.78);
+          vec3 dayH = vec3(0.76, 0.91, 0.98);
+          vec3 dayZ = vec3(0.14, 0.44, 0.78);
+          vec3 goldH = vec3(0.98, 0.74, 0.48);
+          vec3 goldZ = vec3(0.24, 0.30, 0.58);
+          vec3 horizon = mix(dayH, goldH, uCycle);
+          vec3 zenith = mix(dayZ, goldZ, uCycle);
           vec3 col = mix(horizon, zenith, smoothstep(0.0, 0.72, h));
           float sun = max(dot(dir, sunDir), 0.0);
-          col += vec3(1.0, 0.9, 0.68) * pow(sun, 9.0) * 0.5;
+          col += mix(vec3(1.0, 0.9, 0.68), vec3(1.0, 0.66, 0.36), uCycle) * pow(sun, 9.0) * (0.5 + 0.16 * uCycle);
           col += vec3(1.0, 0.98, 0.90) * smoothstep(0.996, 0.9992, sun) * 1.55;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
     } as THREE.ShaderMaterialParameters);
+    this.skyMat = skyMat;
     this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
     this.scene.add(this.skyMesh);
 
@@ -1193,6 +1205,10 @@ export class HexaBastionScene {
     this.elapsed += rawDt;
 
     this.oceanUniforms.uTime.value = this.elapsed;
+    if (this.skyMat) {
+      this.skyMat.uniforms.uCycle.value =
+        0.5 - 0.5 * Math.cos(((this.elapsed % 300) / 300) * Math.PI * 2);
+    }
     this.commanderRig.animate(this.elapsed);
 
     if (this.citadelBeacon) {
@@ -1686,6 +1702,7 @@ export class HexaBastionScene {
       if (this.feverProgress >= 100 && this.feverMult < 3) {
         this.feverMult = Number(Math.min(3, this.feverMult + 0.5).toFixed(1));
         this.feverProgress = 25;
+        soundEngine.playComboChime(this.feverMult);
       }
 
       if (
@@ -1720,6 +1737,7 @@ export class HexaBastionScene {
       this.gold += goldEarned;
 
       this.spawnBurst(enemy.pos.x, 0.7, enemy.pos.z, enemy.isBoss ? 28 : 10, enemy.isBoss ? 0xfacc15 : 0x34d399);
+      this.spawnTrailParticles(enemy.pos.x, 0.7, enemy.pos.z, 0, 0, 0xfacc15, 4);
       soundEngine.playKill(enemy.isBoss);
 
       // Volatile Shrapnel relic explosion
@@ -1778,7 +1796,12 @@ export class HexaBastionScene {
     if (this.wave > this.meta.bestWave) {
       this.meta.bestWave = this.wave;
     }
+    if (this.wave >= 5) {
+      const splitSec = Math.round(this.sessionPlaySeconds);
+      if (this.bestRunSec === null || splitSec < this.bestRunSec) this.bestRunSec = splitSec;
+    }
     this.saveMeta();
+    this.syncRiftTelemetry();
 
     // Roll 3 Roguelite Relic choices
     const shuffled = [...RELICS].sort(() => Math.random() - 0.5);
@@ -1803,6 +1826,7 @@ export class HexaBastionScene {
       this.meta.bestWave = this.wave;
     }
     this.saveMeta();
+    this.syncRiftTelemetry();
     this.onToast({
       title: 'Citadel Breached',
       subtitle: `Reached Wave ${this.wave} — Spend Crown Shards in the Armory!`,
@@ -1855,6 +1879,55 @@ export class HexaBastionScene {
         spawned++;
       }
     }
+  }
+
+  private spawnTrailParticles(
+    sx: number,
+    sy: number,
+    sz: number,
+    tx: number,
+    tz: number,
+    colorHex: number,
+    count: number,
+  ) {
+    const dx = tx - sx;
+    const dz = tz - sz;
+    let spawned = 0;
+    for (let i = 0; i < this.particles.length && spawned < count; i++) {
+      const p = this.particles[i];
+      if (!p.active) {
+        const maxLife = 0.35 + spawned * 0.04;
+        p.active = true;
+        p.x = sx + (Math.random() - 0.5) * 0.25;
+        p.y = sy;
+        p.z = sz + (Math.random() - 0.5) * 0.25;
+        p.vx = dx / maxLife + (Math.random() - 0.5) * 0.7;
+        p.vy = 2.8 + Math.random() * 0.8;
+        p.vz = dz / maxLife + (Math.random() - 0.5) * 0.7;
+        p.life = 0;
+        p.maxLife = maxLife;
+        p.colorHex = colorHex;
+        spawned++;
+      }
+    }
+  }
+
+  private syncRiftTelemetry() {
+    const badges: string[] = [];
+    if (this.totalKills >= 15) badges.push('First Defense');
+    if (this.feverMult >= 2.0) badges.push('Fever x2');
+    if (this.meta.bestWave >= 5) badges.push('Wave 5 Shield');
+    if (this.meta.bestWave >= 10) badges.push('Bastion Master');
+    publishRiftTelemetry({
+      gameId: 'hexabastion',
+      title: 'HexaBastion',
+      scoreLabel: 'Enemies Slain',
+      scoreValue: this.meta.totalKills,
+      bestMilestone: this.meta.bestWave,
+      bestRunSec: this.bestRunSec,
+      badges,
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   private updateBeamsAndRings(dt: number) {

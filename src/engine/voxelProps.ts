@@ -11,6 +11,37 @@ export interface TurretVisualRig {
   crystalSpin?: THREE.Mesh;
 }
 
+function createSkinPixelTexture(skinHex: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 16;
+  c.height = 16;
+  const ctx = c.getContext('2d')!;
+  const base = new THREE.Color(skinHex);
+  const hi = base.clone().offsetHSL(0, -0.02, 0.055);
+  const lo = base.clone().multiplyScalar(0.92);
+  const blush = base.clone().lerp(new THREE.Color(0xe87a70), 0.18);
+
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const h = (x * 73 + y * 151) % 13;
+      let col = base;
+      if (x === 0 || x === 15 || y === 15) col = lo;
+      else if (h < 3) col = hi;
+      else if (h === 12) col = lo;
+      if ((y === 9 || y === 10) && (x === 3 || x === 4 || x === 11 || x === 12)) {
+        col = blush;
+      }
+      ctx.fillStyle = `#${col.getHexString()}`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class CommanderRig {
   public readonly root = new THREE.Group();
   private armorMat: THREE.MeshLambertMaterial;
@@ -18,6 +49,8 @@ export class CommanderRig {
   private capeMat: THREE.MeshLambertMaterial;
   private visorMat: THREE.MeshBasicMaterial;
   private skinMat: THREE.MeshLambertMaterial;
+  private skinTex: THREE.CanvasTexture;
+  private shadowDisc!: THREE.Mesh;
   private capePivot = new THREE.Group();
   private staffOrBladePivot = new THREE.Group();
 
@@ -27,12 +60,27 @@ export class CommanderRig {
     this.trimMat = new THREE.MeshLambertMaterial({ color: def.trimHex });
     this.capeMat = new THREE.MeshLambertMaterial({ color: def.capeHex });
     this.visorMat = new THREE.MeshBasicMaterial({ color: def.visorHex });
-    this.skinMat = new THREE.MeshLambertMaterial({ color: def.skinHex });
+    this.skinTex = createSkinPixelTexture(def.skinHex);
+    this.skinMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: this.skinTex });
 
     this.buildModel();
   }
 
   private buildModel() {
+    const aoGeo = new THREE.CircleGeometry(0.58, 24);
+    aoGeo.rotateX(-Math.PI / 2);
+    this.shadowDisc = new THREE.Mesh(
+      aoGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0x060b14,
+        transparent: true,
+        opacity: 0.3,
+        depthWrite: false,
+      }),
+    );
+    this.shadowDisc.position.y = 0.04;
+    this.root.add(this.shadowDisc);
+
     // Voxel boots & legs
     for (const lx of [-0.14, 0.14]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.54, 0.22), this.armorMat);
@@ -100,7 +148,11 @@ export class CommanderRig {
     this.trimMat.color.setHex(def.trimHex);
     this.capeMat.color.setHex(def.capeHex);
     this.visorMat.color.setHex(def.visorHex);
-    this.skinMat.color.setHex(def.skinHex);
+    this.skinTex.dispose();
+    this.skinTex = createSkinPixelTexture(def.skinHex);
+    this.skinMat.map = this.skinTex;
+    this.skinMat.color.setHex(0xffffff);
+    this.skinMat.needsUpdate = true;
   }
 
   public animate(elapsed: number) {
