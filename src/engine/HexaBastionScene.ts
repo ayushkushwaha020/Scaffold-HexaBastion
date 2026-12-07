@@ -22,6 +22,7 @@ import {
   ToastItem,
   TurretKind,
 } from '../types/game';
+import { getDifficultyProfile } from './difficultyCurve';
 import { HexIslandGrid, isRoadKind } from './hexGrid';
 import { HEX_RADIUS, hexKey, hexToWorld } from './hexMath';
 import { createVoxelTexturePack, VoxelTexturePack } from './proceduralTextures';
@@ -177,8 +178,7 @@ export class HexaBastionScene {
   private overdriveCooldown = 0;
   private armedOverdrive = false;
   private gameSpeed: 1 | 2 = 1;
-  private shakeTimer = 0;
-  private shakeIntensity = 0;
+  private sessionPlaySeconds = 0;
 
   // Wave spawner
   private spawnQueue: { kind: EnemyKind; delay: number }[] = [];
@@ -916,7 +916,6 @@ export class HexaBastionScene {
 
     this.spawnRing(pos.x, pos.z, 4.8, 0xf97316, 0.55);
     this.spawnBurst(pos.x, 1.1, pos.z, 36, 0xfbbf24);
-    this.triggerShake(0.32, 0.45);
     soundEngine.playOverdrive();
 
     for (const enemy of [...this.enemies]) {
@@ -1186,6 +1185,10 @@ export class HexaBastionScene {
 
     this.updateCameraControls(rawDt);
 
+    if (this.phase === 'wave' || this.phase === 'build') {
+      this.sessionPlaySeconds += rawDt;
+    }
+
     if (this.phase === 'wave') {
       this.updateSpawner(simDt);
       this.updateEnemies(simDt);
@@ -1237,25 +1240,12 @@ export class HexaBastionScene {
     const horizDist = Math.cos(this.camPitch) * this.camDist;
     const vertDist = Math.sin(this.camPitch) * this.camDist;
 
-    let sx = 0;
-    let sy = 0;
-    if (this.shakeTimer > 0) {
-      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
-      sx = (Math.random() - 0.5) * this.shakeIntensity;
-      sy = (Math.random() - 0.5) * this.shakeIntensity;
-    }
-
     this.camera.position.set(
-      this.camTarget.x + Math.sin(this.camYaw) * horizDist + sx,
-      this.camTarget.y + vertDist + sy,
+      this.camTarget.x + Math.sin(this.camYaw) * horizDist,
+      this.camTarget.y + vertDist,
       this.camTarget.z + Math.cos(this.camYaw) * horizDist,
     );
     this.camera.lookAt(this.camTarget.x, 0.5, this.camTarget.z);
-  }
-
-  private triggerShake(duration: number, intensity: number) {
-    this.shakeTimer = Math.max(this.shakeTimer, duration);
-    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
   }
 
   private updateSpawner(dt: number) {
@@ -1274,7 +1264,9 @@ export class HexaBastionScene {
     const coord = this.grid.roadPath[startIdx] ?? { q: 1, r: 0 };
     const wp = hexToWorld(coord.q, coord.r);
 
-    const scaleWave = 1 + (this.wave - 1) * 0.28 + Math.pow(this.wave, 1.32) * 0.06;
+    const diff = getDifficultyProfile(this.sessionPlaySeconds);
+    const scaleWave =
+      (1 + (this.wave - 1) * 0.24 + Math.pow(this.wave, 1.25) * 0.05) * diff.hpMult;
     let hp = 42 * scaleWave;
     let speed = 2.45;
     let bounty = 7;
@@ -1390,7 +1382,6 @@ export class HexaBastionScene {
         const dmg = e.isBoss ? 6 : 1;
         this.bastionHp = Math.max(0, this.bastionHp - dmg);
         this.waveDamageTaken += dmg;
-        this.triggerShake(0.22, 0.3);
         soundEngine.playHitBastion();
 
         if (this.waveContract && this.waveContract.title.startsWith('Hold the Gate')) {
