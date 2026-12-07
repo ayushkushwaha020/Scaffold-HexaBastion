@@ -365,14 +365,15 @@ export class HexaBastionScene {
   }
 
   private buildEnvironment() {
-    this.scene.fog = new THREE.FogExp2(0x091627, 0.0085);
+    this.scene.fog = new THREE.FogExp2(0x7cc4e8, 0.0046);
 
-    // GLSL Sky Dome Shader
+    const sunDir = new THREE.Vector3(22, 34, 18).normalize();
+    // GLSL Heavenly Sky Dome Shader with Solar Corona
     const skyGeo = new THREE.SphereGeometry(140, 24, 16);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      uniforms: {},
+      uniforms: { sunDir: { value: sunDir } },
       vertexShader: `
         varying vec3 vWorldPos;
         void main() {
@@ -382,14 +383,17 @@ export class HexaBastionScene {
         }
       `,
       fragmentShader: `
+        uniform vec3 sunDir;
         varying vec3 vWorldPos;
         void main() {
-          float h = clamp(normalize(vWorldPos).y, -0.2, 1.0);
-          vec3 bottom = vec3(0.03, 0.09, 0.16);
-          vec3 horizon = vec3(0.08, 0.25, 0.38);
-          vec3 zenith = vec3(0.04, 0.08, 0.18);
-          vec3 col = mix(bottom, horizon, smoothstep(-0.1, 0.22, h));
-          col = mix(col, zenith, smoothstep(0.22, 0.85, h));
+          vec3 dir = normalize(vWorldPos);
+          float h = clamp(dir.y, 0.0, 1.0);
+          vec3 horizon = vec3(0.76, 0.91, 0.98);
+          vec3 zenith = vec3(0.14, 0.44, 0.78);
+          vec3 col = mix(horizon, zenith, smoothstep(0.0, 0.72, h));
+          float sun = max(dot(dir, sunDir), 0.0);
+          col += vec3(1.0, 0.9, 0.68) * pow(sun, 9.0) * 0.5;
+          col += vec3(1.0, 0.98, 0.90) * smoothstep(0.996, 0.9992, sun) * 1.55;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -398,9 +402,9 @@ export class HexaBastionScene {
     this.scene.add(this.skyMesh);
 
     // Lighting
-    this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 1.05));
+    this.scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x166534, 1.45));
 
-    const sun = new THREE.DirectionalLight(0xfff3db, 2.0);
+    const sun = new THREE.DirectionalLight(0xfffbeb, 2.35);
     sun.position.set(22, 34, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -414,7 +418,7 @@ export class HexaBastionScene {
     sun.shadow.bias = -0.0005;
     this.scene.add(sun);
 
-    const coolFill = new THREE.DirectionalLight(0x60a5fa, 0.48);
+    const coolFill = new THREE.DirectionalLight(0x93c5fd, 0.72);
     coolFill.position.set(-20, 14, -18);
     this.scene.add(coolFill);
 
