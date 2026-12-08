@@ -402,6 +402,12 @@ export class HexaBastionScene {
           vec3 horizon = mix(dayH, goldH, uCycle);
           vec3 zenith = mix(dayZ, goldZ, uCycle);
           vec3 col = mix(horizon, zenith, smoothstep(0.0, 0.72, h));
+          // Volumetric-look layered voxel clouds
+          vec2 cUv = dir.xz / max(0.14, dir.y + 0.16);
+          float cl1 = sin(cUv.x * 1.25 + uCycle * 1.1) * cos(cUv.y * 1.15 - uCycle * 0.7);
+          float cl2 = sin(cUv.x * 2.8 - cUv.y * 2.3) * 0.45;
+          float cMask = smoothstep(0.28, 0.80, cl1 * 0.65 + cl2 * 0.35) * smoothstep(0.03, 0.24, h) * (1.0 - smoothstep(0.55, 0.9, h));
+          col = mix(col, mix(vec3(0.98, 0.99, 1.0), vec3(1.0, 0.86, 0.72), uCycle), cMask * 0.56);
           float sun = max(dot(dir, sunDir), 0.0);
           col += mix(vec3(1.0, 0.9, 0.68), vec3(1.0, 0.66, 0.36), uCycle) * pow(sun, 9.0) * (0.5 + 0.16 * uCycle);
           col += vec3(1.0, 0.98, 0.90) * smoothstep(0.996, 0.9992, sun) * 1.55;
@@ -434,8 +440,8 @@ export class HexaBastionScene {
     coolFill.position.set(-20, 14, -18);
     this.scene.add(coolFill);
 
-    // GLSL Ocean Surface
-    const oceanGeo = new THREE.PlaneGeometry(240, 240, 1, 1);
+    // GLSL Ocean Surface seamlessly blending into sky horizon
+    const oceanGeo = new THREE.PlaneGeometry(360, 360, 1, 1);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMat = new THREE.ShaderMaterial({
       uniforms: this.oceanUniforms,
@@ -450,17 +456,18 @@ export class HexaBastionScene {
         uniform float uTime;
         varying vec2 vUv;
         void main() {
-          vec2 p = floor(vUv * 190.0) * 0.15;
+          vec2 p = floor(vUv * 260.0) * 0.15;
           float w1 = sin(p.x * 1.4 + uTime * 1.4) * cos(p.y * 1.3 - uTime * 1.1);
           float w2 = sin((p.x + p.y) * 2.3 - uTime * 1.8);
           float swell = (w1 + w2) * 0.5;
-          vec3 deep = vec3(0.03, 0.15, 0.26);
-          vec3 mid = vec3(0.05, 0.30, 0.45);
-          vec3 foam = vec3(0.45, 0.88, 0.96);
+          vec3 deep = vec3(0.04, 0.22, 0.38);
+          vec3 mid = vec3(0.07, 0.42, 0.60);
+          vec3 foam = vec3(0.56, 0.92, 0.98);
+          vec3 horizonSky = vec3(0.68, 0.86, 0.96);
           vec3 col = mix(deep, mid, smoothstep(-0.6, 0.6, swell));
           col = mix(col, foam, smoothstep(0.76, 0.96, swell) * 0.42);
-          float distFade = smoothstep(0.48, 0.08, length(vUv - 0.5));
-          col *= mix(0.38, 1.0, distFade);
+          float edgeMix = smoothstep(0.14, 0.48, length(vUv - 0.5));
+          col = mix(col, horizonSky, edgeMix * 0.88);
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -635,15 +642,20 @@ export class HexaBastionScene {
   }
 
   private rollDraftHand() {
-    const roadPool: DraftCardKind[] = ['road_cobble', 'road_cobble', 'road_tar', 'road_gold'];
+    const roadPool: DraftCardKind[] = ['road_cobble', 'road_tar', 'road_gold'];
     const biomePool: DraftCardKind[] = ['meadow', 'forest', 'quarry', 'spring'];
     const next: DraftCardKind[] = [];
 
-    // Always include at least one Road extension card so players can keep snaking paths
+    // Always include at least one Road extension card, and avoid duplicate cards in one draw
     next.push(roadPool[Math.floor(Math.random() * roadPool.length)]);
-    for (let i = 0; i < 2; i++) {
-      const combined = Math.random() < 0.45 ? roadPool : biomePool;
-      next.push(combined[Math.floor(Math.random() * combined.length)]);
+    let guard = 0;
+    while (next.length < 3 && guard < 24) {
+      guard++;
+      const combined = Math.random() < 0.42 ? roadPool : biomePool;
+      const pick = combined[Math.floor(Math.random() * combined.length)];
+      if (!next.includes(pick) || guard > 16) {
+        next.push(pick);
+      }
     }
     this.draftHand = next;
     this.selectedDraftIndex = 0;
@@ -657,7 +669,7 @@ export class HexaBastionScene {
   }
 
   public rerollDraftHand() {
-    if (this.phase !== 'build') return;
+    if (this.phase !== 'build' || this.draftHand.length === 0) return;
     if (this.gold < this.rerollCost) {
       this.onToast({
         title: 'Not enough Gold',
@@ -693,7 +705,7 @@ export class HexaBastionScene {
       const mat = new THREE.MeshBasicMaterial({
         color,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.46,
       });
       const mesh = new THREE.Mesh(geo, mat);
       const wp = hexToWorld(c.q, c.r);
@@ -995,11 +1007,17 @@ export class HexaBastionScene {
 
     const dom = this.renderer.domElement;
     dom.addEventListener('pointerdown', this.onPointerDown);
+    dom.addEventListener('pointerleave', this.onPointerLeave);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
     dom.addEventListener('wheel', this.onWheel, { passive: false });
     dom.addEventListener('contextmenu', this.onContextMenu);
   }
+
+  private onPointerLeave = () => {
+    this.hoveredCoord = null;
+    this.hoverRing.visible = false;
+  };
 
   private onContextMenu = (e: MouseEvent) => {
     e.preventDefault();
@@ -1085,7 +1103,12 @@ export class HexaBastionScene {
   };
 
   private onPointerMove = (e: PointerEvent) => {
-    this.updatePointerHex(e.clientX, e.clientY);
+    if (e.target !== this.renderer.domElement) {
+      this.hoveredCoord = null;
+      this.hoverRing.visible = false;
+    } else {
+      this.updatePointerHex(e.clientX, e.clientY);
+    }
     if (!this.draggingOrbit) return;
 
     const dx = e.clientX - this.lastDragPos.x;
@@ -2085,6 +2108,7 @@ export class HexaBastionScene {
     window.removeEventListener('pointerup', this.onPointerUp);
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointerdown', this.onPointerDown);
+    dom.removeEventListener('pointerleave', this.onPointerLeave);
     dom.removeEventListener('wheel', this.onWheel);
     dom.removeEventListener('contextmenu', this.onContextMenu);
     this.texPack.dispose();

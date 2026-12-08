@@ -14,10 +14,11 @@
 ---
 
 ## 2. Commit History & Count
-- **Total Commits:** `2`
+- **Total Commits:** `3`
 - **Recorded History:**
   1. `2026-12-05` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `feat: initialize HexaBastion 3D roguelite voxel-hex tower defense`
-  2. `HEAD` (`feat: add pixel skin shading, contact AO, sky cycle, ambient chimes & RIFT telemetry`) | `2026-12-07` | `Ayush Kushwaha <ayushkush880@gmail.com>` | Added pixel-shaded Commander skin textures, soft AO contact shadow disc, smooth 5-minute Day-to-Golden-Hour sky shader cycle (`uCycle`), Citadel kill gold pickup trails, ambient breeze loop + Fever pentatonic chimes, and cross-game RIFT telemetry (`riftTelemetry.ts`).
+  2. `0d6b...` | `2026-12-07` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `feat: add pixel skin shading, contact AO, sky cycle, ambient chimes & RIFT telemetry`
+  3. `HEAD` (`fix: clear stray hover hex ring, blend ocean horizon/clouds, enrich card/tower stats & Esc modals`) | `2026-12-08` | `Ayush Kushwaha <ayushkush880@gmail.com>` | Cleared stray 3D hover hex outline when hovering HUD or leaving canvas; blended `360x360` shader ocean into horizon + volumetric voxel sky clouds; diversified draft draws & disabled empty-hand rerolls; added inline stat summaries on Draft Cards & Tower buttons; hid wave dock behind Relic Pick modal; and wired `[Esc]`, `[H]`, `[B]`, and `[M]` cleanly.
 
 ---
 

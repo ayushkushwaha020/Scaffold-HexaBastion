@@ -79,6 +79,16 @@ export function App() {
     };
   }, [pushToast]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.code === 'KeyM') setMuted(soundEngine.toggleMute());
+      else if (e.code === 'KeyB') setArmoryOpen((v) => !v);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-slate-950">
       <div ref={containerRef} className="h-full w-full" />

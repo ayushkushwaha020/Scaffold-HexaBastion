@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { COMMANDER_MAP, DRAFT_CARDS, TURRETS } from '../data/gameData';
 import { GameStatsSnapshot, TurretKind } from '../types/game';
 import {
@@ -60,6 +60,18 @@ export const HUD: React.FC<HUDProps> = ({
 }) => {
   const cmd = COMMANDER_MAP[stats.commanderId];
   const [helpOpen, setHelpOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyH') {
+        setHelpOpen((v) => !v);
+      } else if (e.code === 'Escape' && helpOpen) {
+        setHelpOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [helpOpen]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-4">
@@ -277,6 +289,7 @@ export const HUD: React.FC<HUDProps> = ({
               </h3>
               <button
                 type="button"
+                aria-label="Close Controls"
                 onClick={() => setHelpOpen(false)}
                 className="rounded-lg bg-slate-800 p-1.5 text-slate-300 hover:text-white"
               >
@@ -352,14 +365,14 @@ export const HUD: React.FC<HUDProps> = ({
       )}
 
       {/* Bottom Interactive Dock (Guide + Tile Inspector + Draft Cards + Send Wave) */}
-      {stats.phase !== 'title' && stats.phase !== 'gameover' && (
+      {stats.phase !== 'title' && stats.phase !== 'gameover' && stats.phase !== 'relic_pick' && (
         <div className="flex flex-col gap-2">
           <div className="pointer-events-none mx-auto rounded-full border border-slate-700/70 bg-slate-950/80 px-4 py-1 text-[11px] font-semibold text-slate-300 backdrop-blur-md">
             {stats.phase === 'build'
               ? stats.selectedDraftIndex !== null
-                ? 'Click a glowing Gold/Green slot on the water to place tile • Or click any Grass hex to build a Tower'
-                : 'Click any Grass/Forest hex to build Towers • Drag to Orbit • Scroll Zoom • Press [Space] Send Wave'
-              : 'Towers fire automatically • Press [Q] + Click Road for Meteor Strike • Click any Tower to Upgrade'}
+                ? 'Click a glowing Gold (Road) or Green (Land) slot • Or click any Grass hex for Towers'
+                : 'Click any Grass/Forest hex to build Towers • Drag to Orbit • Scroll Zoom • [Space] Send Wave'
+              : 'Towers fire automatically • [Q] + Click Road for Meteor Strike • Click Tower to Upgrade'}
           </div>
           {/* Selected Tile Build / Upgrade Panel */}
           {stats.selectedTile && (
@@ -403,8 +416,20 @@ export const HUD: React.FC<HUDProps> = ({
                             : 'cursor-not-allowed border-slate-800 bg-slate-950 text-slate-500'
                         }`}
                       >
-                        <div>{t.name}</div>
-                        <div className="text-[10px] text-amber-300">{t.cost}g</div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span>{t.name}</span>
+                          <span className="text-[10px] text-amber-300">{t.cost}g</span>
+                        </div>
+                        <div className="mt-0.5 text-[9px] font-medium text-slate-400">
+                          {t.damage}dmg • {t.range.toFixed(1)}rng
+                          {t.slowFactor > 0
+                            ? ` • -${Math.round(t.slowFactor * 100)}% slow`
+                            : t.splashRadius > 0
+                              ? ' • AoE'
+                              : t.chainCount > 0
+                                ? ` • ${t.chainCount}x chain`
+                                : ''}
+                        </div>
                       </button>
                     );
                   })}
@@ -446,7 +471,7 @@ export const HUD: React.FC<HUDProps> = ({
           )}
 
           {/* Draft Cards + Action Row */}
-          <div className="pointer-events-auto mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-700/80 bg-slate-950/90 p-2.5 shadow-2xl backdrop-blur-md">
+          <div className="pointer-events-auto mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/35 bg-slate-950/90 p-2.5 shadow-2xl backdrop-blur-md">
             {/* Tile Draft Hand */}
             {stats.phase === 'build' ? (
               <div className="flex flex-1 flex-wrap items-center gap-2">
@@ -458,7 +483,7 @@ export const HUD: React.FC<HUDProps> = ({
                       key={`${cardKind}-${idx}`}
                       type="button"
                       onClick={() => onSelectDraft(idx)}
-                      className={`min-w-[145px] flex-1 rounded-xl border px-3 py-2 text-left transition ${
+                      className={`min-w-[125px] flex-1 rounded-xl border px-2.5 py-2 text-left transition ${
                         active
                           ? 'border-amber-400 bg-amber-500/15 shadow'
                           : 'border-slate-800 bg-slate-900/85 hover:border-slate-600'
@@ -480,6 +505,21 @@ export const HUD: React.FC<HUDProps> = ({
                       <div className="mt-0.5 text-xs font-extrabold text-white">
                         {card.name}
                       </div>
+                      <div className="mt-0.5 line-clamp-1 text-[10px] text-slate-400">
+                        {card.kind === 'road_cobble'
+                          ? '+6% Path Gold bonus'
+                          : card.kind === 'road_tar'
+                            ? '-35% Invader Speed'
+                            : card.kind === 'road_gold'
+                              ? '+45% Kill Gold on tile'
+                              : card.kind === 'forest'
+                                ? '+20% Adj. Tower Rate'
+                                : card.kind === 'quarry'
+                                  ? '+20% Adj. Dmg & +14g/w'
+                                  : card.kind === 'spring'
+                                    ? '+2 HP/w & +1.2 Range'
+                                    : 'Buildable Tower land'}
+                      </div>
                     </button>
                   );
                 })}
@@ -492,8 +532,13 @@ export const HUD: React.FC<HUDProps> = ({
 
                 <button
                   type="button"
+                  disabled={stats.draftHand.length === 0 || stats.gold < stats.rerollCost}
                   onClick={onRerollDraft}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs font-bold text-slate-200 hover:border-amber-400"
+                  className={`inline-flex items-center gap-1 rounded-xl border px-3 py-2.5 text-xs font-bold transition ${
+                    stats.draftHand.length === 0 || stats.gold < stats.rerollCost
+                      ? 'cursor-not-allowed border-slate-800 bg-slate-950 text-slate-600'
+                      : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400'
+                  }`}
                 >
                   <RefreshCw className="h-3.5 w-3.5 text-amber-300" />
                   Reroll ({stats.rerollCost}g)
